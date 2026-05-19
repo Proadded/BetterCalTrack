@@ -1,0 +1,102 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  passwordHash String
+  name         String?
+  createdAt    DateTime @default(now())
+
+  goals       Goal[]
+  foodItems   FoodItem[]
+  meals       Meal[]
+  dailyLogs   DailyLog[]
+}
+
+model Goal {
+  id            String   @id @default(uuid())
+  userId        String
+  calories      Float
+  protein       Float
+  fat           Float
+  carbs         Float
+  sugar         Float
+  sodium        Float
+  fibre         Float
+  effectiveFrom DateTime @db.Date
+
+  user User @relation(fields: [userId], references: [id])
+}
+
+model FoodItem {
+  id          String  @id @default(uuid())
+  userId      String?          // NULL for seeded foods, set for user-created/cloned
+  name        String
+  brand       String?
+  isCustom    Boolean @default(false)
+  sourceId    String?          // if cloned from a seeded item, store original id here
+
+  // Serving info
+  servingSize Float
+  servingUnit String           // "g", "ml", "piece"
+
+  // Per 100g/100ml base values
+  per100Calories   Float
+  per100Protein    Float
+  per100Carbs      Float
+  per100TotalSugar Float
+  per100AddedSugar Float  @default(0)
+  per100Fibre      Float  @default(0)
+  per100TotalFat   Float
+  per100SatFat     Float  @default(0)
+  per100TransFat   Float  @default(0)
+  per100Sodium     Float
+
+  user        User?       @relation(fields: [userId], references: [id])
+  mealEntries MealEntry[]
+}
+
+model Meal {
+  id        String   @id @default(uuid())
+  userId    String
+  date      DateTime @db.Date
+  mealType  MealType
+  createdAt DateTime @default(now())
+
+  user    User        @relation(fields: [userId], references: [id])
+  entries MealEntry[]
+}
+
+model MealEntry {
+  id         String @id @default(uuid())
+  mealId     String
+  foodItemId String
+  quantity   Float
+
+  meal     Meal     @relation(fields: [mealId], references: [id])
+  foodItem FoodItem @relation(fields: [foodItemId], references: [id])
+}
+
+model DailyLog {
+  id       String    @id @default(uuid())
+  userId   String
+  date     DateTime  @db.Date
+  notes    String?
+  lockedAt DateTime?
+
+  user User @relation(fields: [userId], references: [id])
+}
+
+enum MealType {
+  breakfast
+  lunch
+  dinner
+  snack
+}
